@@ -2,6 +2,8 @@ const express = require('express');
 const app = express();
 const port = 8000;
 
+app.use(express.static('public'));
+
 app.get('/', (req, res) => {
   res.type('text/plain');
   res.send('Server Expresso Bienvenue sur mon appli express');
