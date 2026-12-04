@@ -19,6 +19,11 @@ app.use((req, res) => {
   res.send('404 page non trouvée');
 });
 
+app.use(function (err, req, res, next) {
+  console.error(err.stack);
+  res.status(500).send('Une erreur s\'est produite !');
+});
+
 app.listen(port, () => {
   console.log(`L'application écoute sur le port ${port} !`);
 });
