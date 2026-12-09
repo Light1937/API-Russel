@@ -9,8 +9,8 @@ var logger = require('morgan');
 
 var indexRouter = require('./routes/index');
 var usersRouter = require('./routes/users');
+var authRouter = require('./routes/auth');
 
-// Connexion à la base de données MongoDB
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log('Connecté à MongoDB ✔'))
   .catch(err => console.error('Erreur de connexion MongoDB :', err.message));
@@ -27,6 +27,7 @@ app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/', indexRouter);
+app.use('/', authRouter);
 app.use('/users', usersRouter);
 
 app.use(function(req, res, next) {
