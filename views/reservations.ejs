@@ -1,0 +1,113 @@
+<%- include('partials/header', { title: title }) %>
+
+<h1>Réservations</h1>
+
+<section class="card">
+  <h2 id="titreFormulaire">Nouvelle réservation</h2>
+  <form id="formReservation">
+    <input type="hidden" name="idReservation">
+    <input type="hidden" name="ancienCatway">
+    <div class="inline-form">
+      <label>Catway
+        <select name="catwayNumber">
+          <% catways.forEach(function (c) { %>
+            <option value="<%= c.catwayNumber %>">N° <%= c.catwayNumber %> (<%= c.catwayType %>)</option>
+          <% }); %>
+        </select>
+      </label>
+      <label>Client
+        <input name="clientName" required>
+      </label>
+      <label>Bateau
+        <input name="boatName" required>
+      </label>
+      <label>Début
+        <input type="date" name="startDate" required>
+      </label>
+      <label>Fin
+        <input type="date" name="endDate" required>
+      </label>
+    </div>
+    <button type="submit">Enregistrer</button>
+    <button type="button" class="secondary" id="boutonAnnuler" hidden>Annuler la modification</button>
+  </form>
+</section>
+
+<h2>Liste des réservations (<%= reservations.length %>)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Catway</th>
+      <th>Client</th>
+      <th>Bateau</th>
+      <th>Début</th>
+      <th>Fin</th>
+      <th>Statut</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% reservations.forEach(function (r) { %>
+      <tr>
+        <td><%= r.catwayNumber %></td>
+        <td><%= r.clientName %></td>
+        <td><%= r.boatName %></td>
+        <td><%= r.startDate.toLocaleDateString('fr-FR') %></td>
+        <td><%= r.endDate.toLocaleDateString('fr-FR') %></td>
+        <td>
+          <% if (r.endDate < maintenant) { %>Terminée<% } else if (r.startDate > maintenant) { %>À venir<% } else { %><strong>En cours</strong><% } %>
+        </td>
+        <td class="actions">
+          <button data-reservation="<%= JSON.stringify(r) %>" onclick="preparerModification(JSON.parse(this.dataset.reservation))">Modifier</button>
+          <button class="danger" onclick="supprimerReservation(<%= r.catwayNumber %>, '<%= r._id %>')">Supprimer</button>
+        </td>
+      </tr>
+    <% }); %>
+  </tbody>
+</table>
+
+<script>
+  var formulaire = document.getElementById('formReservation');
+  var boutonAnnuler = document.getElementById('boutonAnnuler');
+
+  formulaire.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var donnees = Object.fromEntries(new FormData(formulaire));
+    var id = donnees.idReservation;
+    var ancienCatway = donnees.ancienCatway;
+    delete donnees.idReservation;
+    delete donnees.ancienCatway;
+
+    if (id) {
+      await api('PUT', '/catways/' + ancienCatway + '/reservations/' + id, donnees);
+    } else {
+      await api('POST', '/catways/' + donnees.catwayNumber + '/reservations', donnees);
+    }
+    location.reload();
+  });
+
+  function preparerModification(r) {
+    document.getElementById('titreFormulaire').textContent = 'Modifier la réservation de ' + r.clientName;
+    formulaire.idReservation.value = r._id;
+    formulaire.ancienCatway.value = r.catwayNumber;
+    formulaire.catwayNumber.value = r.catwayNumber;
+    formulaire.clientName.value = r.clientName;
+    formulaire.boatName.value = r.boatName;
+    formulaire.startDate.value = r.startDate.slice(0, 10);
+    formulaire.endDate.value = r.endDate.slice(0, 10);
+    boutonAnnuler.hidden = false;
+    formulaire.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  boutonAnnuler.addEventListener('click', function () {
+    location.reload();
+  });
+
+  async function supprimerReservation(numero, id) {
+    if (!confirm('Supprimer cette réservation ?')) return;
+    await api('DELETE', '/catways/' + numero + '/reservations/' + id);
+    location.reload();
+  }
+</script>
+
+<%- include('partials/footer') %>

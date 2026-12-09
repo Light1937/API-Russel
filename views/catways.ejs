@@ -1,0 +1,70 @@
+<%- include('partials/header', { title: title }) %>
+
+<h1>Catways</h1>
+
+<section class="card">
+  <h2>Ajouter un catway</h2>
+  <form id="formCreation" class="inline-form">
+    <label>Numéro
+      <input type="number" name="catwayNumber" min="1" required>
+    </label>
+    <label>Type
+      <select name="catwayType">
+        <option value="short">short</option>
+        <option value="long">long</option>
+      </select>
+    </label>
+    <label>État
+      <input name="catwayState" required>
+    </label>
+    <button type="submit">Créer</button>
+  </form>
+</section>
+
+<h2>Liste des catways (<%= catways.length %>)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>N°</th>
+      <th>Type</th>
+      <th>État</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% catways.forEach(function (c) { %>
+      <tr>
+        <td><%= c.catwayNumber %></td>
+        <td><%= c.catwayType %></td>
+        <td><input id="etat-<%= c.catwayNumber %>" value="<%= c.catwayState %>"></td>
+        <td class="actions">
+          <button onclick="modifierCatway(<%= c.catwayNumber %>)">Enregistrer l'état</button>
+          <button class="danger" onclick="supprimerCatway(<%= c.catwayNumber %>)">Supprimer</button>
+        </td>
+      </tr>
+    <% }); %>
+  </tbody>
+</table>
+
+<script>
+  document.getElementById('formCreation').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var donnees = Object.fromEntries(new FormData(e.target));
+    await api('POST', '/catways', donnees);
+    location.reload();
+  });
+
+  async function modifierCatway(numero) {
+    var etat = document.getElementById('etat-' + numero).value;
+    await api('PUT', '/catways/' + numero, { catwayState: etat });
+    alert('État du catway ' + numero + ' mis à jour');
+  }
+
+  async function supprimerCatway(numero) {
+    if (!confirm('Supprimer le catway ' + numero + ' et toutes ses réservations ?')) return;
+    await api('DELETE', '/catways/' + numero);
+    location.reload();
+  }
+</script>
+
+<%- include('partials/footer') %>

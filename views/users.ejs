@@ -1,0 +1,96 @@
+<%- include('partials/header', { title: title }) %>
+
+<h1>Utilisateurs</h1>
+
+<section class="card">
+  <h2 id="titreFormulaire">Nouvel utilisateur</h2>
+  <form id="formUtilisateur">
+    <input type="hidden" name="ancienEmail">
+    <div class="inline-form">
+      <label>Nom d'utilisateur
+        <input name="username" minlength="3" required>
+      </label>
+      <label>Email
+        <input type="email" name="email" required>
+      </label>
+      <label>Mot de passe <small id="aideMotDePasse">(8 caractères minimum)</small>
+        <input type="password" name="password" minlength="8" required>
+      </label>
+    </div>
+    <button type="submit">Enregistrer</button>
+    <button type="button" class="secondary" id="boutonAnnuler" hidden>Annuler la modification</button>
+  </form>
+</section>
+
+<h2>Liste des utilisateurs (<%= users.length %>)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Nom d'utilisateur</th>
+      <th>Email</th>
+      <th>Créé le</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% users.forEach(function (u) { %>
+      <tr>
+        <td><%= u.username %></td>
+        <td><%= u.email %></td>
+        <td><%= u.createdAt ? u.createdAt.toLocaleDateString('fr-FR') : '—' %></td>
+        <td class="actions">
+          <button data-username="<%= u.username %>" data-email="<%= u.email %>" onclick="preparerModification(this.dataset)">Modifier</button>
+          <% if (u.email !== currentUser.email) { %>
+            <button class="danger" data-email="<%= u.email %>" onclick="supprimerUtilisateur(this.dataset.email)">Supprimer</button>
+          <% } else { %>
+            <em>(vous)</em>
+          <% } %>
+        </td>
+      </tr>
+    <% }); %>
+  </tbody>
+</table>
+
+<script>
+  var formulaire = document.getElementById('formUtilisateur');
+  var boutonAnnuler = document.getElementById('boutonAnnuler');
+
+  formulaire.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var donnees = Object.fromEntries(new FormData(formulaire));
+    var ancienEmail = donnees.ancienEmail;
+    delete donnees.ancienEmail;
+
+    if (ancienEmail) {
+      if (!donnees.password) delete donnees.password;
+      await api('PUT', '/users/' + encodeURIComponent(ancienEmail), donnees);
+    } else {
+      await api('POST', '/users', donnees);
+    }
+    location.reload();
+  });
+
+  function preparerModification(u) {
+    document.getElementById('titreFormulaire').textContent = 'Modifier ' + u.username;
+    formulaire.ancienEmail.value = u.email;
+    formulaire.username.value = u.username;
+    formulaire.email.value = u.email;
+    formulaire.password.value = '';
+    formulaire.password.required = false;
+    document.getElementById('aideMotDePasse').textContent = '(laisser vide pour ne pas le changer)';
+    boutonAnnuler.hidden = false;
+    formulaire.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  boutonAnnuler.addEventListener('click', function () {
+    location.reload();
+  });
+
+  async function supprimerUtilisateur(email) {
+    if (!confirm('Supprimer l\'utilisateur ' + email + ' ?')) return;
+    await api('DELETE', '/users/' + encodeURIComponent(email));
+    location.reload();
+  }
+</script>
+
+<%- include('partials/footer') %>
