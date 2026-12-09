@@ -1,11 +1,34 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <title><%= title %></title>
-    <link rel='stylesheet' href='/stylesheets/style.css' />
-  </head>
-  <body>
-    <h1><%= title %></h1>
-    <p>Welcome to <%= title %></p>
-  </body>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Port de plaisance de Russell</title>
+  <link rel="stylesheet" href="/stylesheets/style.css">
+</head>
+<body class="home">
+  <main class="home-card">
+    <h1>⚓ Port de plaisance de Russell</h1>
+    <p>
+      Application de gestion de la capitainerie : suivi des catways,
+      des réservations des plaisanciers et des comptes utilisateurs.
+    </p>
+
+    <h2>Connexion</h2>
+    <% if (error) { %>
+      <p class="error">Email ou mot de passe incorrect.</p>
+    <% } %>
+    <form method="POST" action="/login">
+      <label>Email
+        <input type="email" name="email" required>
+      </label>
+      <label>Mot de passe
+        <input type="password" name="password" required>
+      </label>
+      <button type="submit">Se connecter</button>
+    </form>
+
+    <p class="doc-link"><a href="/api-docs">📖 Consulter la documentation de l'API</a></p>
+  </main>
+</body>
 </html>

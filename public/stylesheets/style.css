@@ -1,8 +1,98 @@
+* { box-sizing: border-box; }
+
 body {
-  padding: 50px;
-  font: 14px "Lucida Grande", Helvetica, Arial, sans-serif;
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #f4f7fa;
+  color: #1f2d3d;
 }
 
-a {
-  color: #00B7FF;
+a { color: #0b5394; }
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 32px;
+  background: #0b3d66;
 }
+
+.topbar a { color: #fff; text-decoration: none; }
+.topbar .logo { font-weight: bold; font-size: 1.2em; }
+.topbar nav { display: flex; flex-wrap: wrap; gap: 18px; }
+.topbar nav a:hover { text-decoration: underline; }
+.topbar .logout { color: #ffd6d6; }
+
+main {
+  max-width: 1000px;
+  margin: 32px auto;
+  padding: 0 20px;
+}
+
+.infos {
+  background: #fff;
+  border-left: 4px solid #0b5394;
+  padding: 12px 20px;
+  border-radius: 6px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e3e8ee; }
+th { background: #0b5394; color: #fff; }
+
+form label { display: block; margin-bottom: 12px; }
+
+input, select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid #c3ccd6;
+  border-radius: 4px;
+  font-size: 1em;
+}
+
+button {
+  padding: 9px 18px;
+  border: none;
+  border-radius: 4px;
+  background: #0b5394;
+  color: #fff;
+  font-size: 1em;
+  cursor: pointer;
+}
+
+button:hover { background: #083c6b; }
+
+.error { color: #b00020; font-weight: bold; }
+
+.home {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(160deg, #0b3d66, #3a7bb5);
+}
+
+.home-card {
+  width: 100%;
+  max-width: 420px;
+  margin: 20px;
+  padding: 32px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.home-card h1 { margin-top: 0; font-size: 1.5em; }
+.home-card button { width: 100%; }
+.doc-link { text-align: center; margin-top: 20px; }
