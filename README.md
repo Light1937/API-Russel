@@ -6,8 +6,8 @@ Application web de la capitainerie du port de plaisance de Russell : une **API R
 
 | | |
 |---|---|
-| Application en ligne | https://A-COMPLETER.onrender.com |
-| Documentation de l'API | https://A-COMPLETER.onrender.com/api-docs |
+| Application en ligne | https://port-russell-wnoo.onrender.com |
+| Documentation de l'API | https://port-russell-wnoo.onrender.com/api-docs |
 | Dépôt GitHub | https://github.com/Light1937/API-Russel |
 
 Les identifiants du compte de test permettant d'accéder au tableau de bord sont fournis avec le livrable.
