@@ -10,6 +10,7 @@ var logger = require('morgan');
 var indexRouter = require('./routes/index');
 var usersRouter = require('./routes/users');
 var authRouter = require('./routes/auth');
+var catwaysRouter = require('./routes/catways');
 
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log('Connecté à MongoDB ✔'))
@@ -29,6 +30,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', indexRouter);
 app.use('/', authRouter);
 app.use('/users', usersRouter);
+app.use('/catways', catwaysRouter);
 
 app.use(function(req, res, next) {
   next(createError(404));
