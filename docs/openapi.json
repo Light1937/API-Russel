@@ -1,0 +1,338 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API du Port de plaisance de Russell",
+    "version": "1.0.0",
+    "description": "API privée de la capitainerie du port de Russell : gestion des catways, des réservations et des utilisateurs.\n\n**Authentification :** toutes les routes (sauf `/login` et `/logout`) nécessitent d'être connecté. Après un `POST /login` réussi, le jeton est enregistré dans un cookie `token` (utilisé automatiquement par le navigateur et par cette page). Il peut aussi être envoyé dans l'en-tête `Authorization: Bearer <token>`.\n\nPour tester ici : utilisez d'abord `POST /login`, puis les autres routes."
+  },
+  "servers": [{ "url": "/", "description": "Serveur actuel" }],
+  "tags": [
+    { "name": "Authentification", "description": "Connexion et déconnexion" },
+    { "name": "Catways", "description": "Gestion des catways (le paramètre id est le numéro du catway)" },
+    { "name": "Réservations", "description": "Réservations d'un catway (sous-ressource des catways)" },
+    { "name": "Utilisateurs", "description": "Gestion des comptes de la capitainerie" }
+  ],
+  "security": [{ "cookieAuth": [] }, { "bearerAuth": [] }],
+  "paths": {
+    "/login": {
+      "post": {
+        "tags": ["Authentification"],
+        "summary": "Se connecter",
+        "description": "Vérifie l'email et le mot de passe. En cas de succès, crée le cookie `token` valable 24 heures. Envoyée depuis le formulaire de la page d'accueil, la requête redirige vers `/dashboard` (succès) ou vers `/?error=1` (échec).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Login" } },
+            "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/Login" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connexion réussie",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "message": { "type": "string", "example": "Connexion réussie" }, "token": { "type": "string" } } } } }
+          },
+          "302": { "description": "Redirection (requête envoyée par le formulaire HTML)" },
+          "401": { "$ref": "#/components/responses/Identifiants" }
+        }
+      }
+    },
+    "/logout": {
+      "get": {
+        "tags": ["Authentification"],
+        "summary": "Se déconnecter",
+        "description": "Supprime le cookie `token` et redirige vers la page d'accueil.",
+        "security": [],
+        "responses": { "302": { "description": "Redirection vers /" } }
+      }
+    },
+    "/catways": {
+      "get": {
+        "tags": ["Catways"],
+        "summary": "Lister tous les catways",
+        "responses": {
+          "200": { "description": "Liste des catways triée par numéro", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Catway" } } } } },
+          "401": { "$ref": "#/components/responses/NonConnecte" }
+        }
+      },
+      "post": {
+        "tags": ["Catways"],
+        "summary": "Créer un catway",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CatwayCreation" } } } },
+        "responses": {
+          "201": { "description": "Catway créé", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Catway" } } } },
+          "400": { "$ref": "#/components/responses/Invalide" },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "409": { "description": "Ce numéro de catway existe déjà", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } }
+        }
+      }
+    },
+    "/catways/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/CatwayId" }],
+      "get": {
+        "tags": ["Catways"],
+        "summary": "Détails d'un catway",
+        "responses": {
+          "200": { "description": "Le catway", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Catway" } } } },
+          "400": { "description": "Numéro de catway invalide", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      },
+      "put": {
+        "tags": ["Catways"],
+        "summary": "Modifier l'état d'un catway",
+        "description": "Seul `catwayState` est modifié. Le numéro et le type ne sont pas modifiables : s'ils sont envoyés, ils sont ignorés.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["catwayState"], "properties": { "catwayState": { "type": "string", "example": "Planche abîmée en bout de ponton" } } } } } },
+        "responses": {
+          "200": { "description": "Catway modifié", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Catway" } } } },
+          "400": { "$ref": "#/components/responses/Invalide" },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      },
+      "delete": {
+        "tags": ["Catways"],
+        "summary": "Supprimer un catway",
+        "description": "Supprime le catway et toutes ses réservations.",
+        "responses": {
+          "200": { "description": "Catway supprimé", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      }
+    },
+    "/catways/{id}/reservations": {
+      "parameters": [{ "$ref": "#/components/parameters/CatwayId" }],
+      "get": {
+        "tags": ["Réservations"],
+        "summary": "Lister les réservations d'un catway",
+        "responses": {
+          "200": { "description": "Réservations du catway, triées par date de début", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Reservation" } } } } },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      },
+      "post": {
+        "tags": ["Réservations"],
+        "summary": "Créer une réservation sur ce catway",
+        "description": "Règles : tous les champs sont obligatoires, la date de fin doit être après la date de début, et le catway ne doit pas déjà être réservé sur la période.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReservationCreation" } } } },
+        "responses": {
+          "201": { "description": "Réservation créée", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Reservation" } } } },
+          "400": { "$ref": "#/components/responses/Invalide" },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      },
+      "put": {
+        "tags": ["Réservations"],
+        "summary": "Modifier une réservation (identifiant dans le body)",
+        "description": "Forme de l'énoncé : l'identifiant de la réservation est envoyé dans le body (`idReservation`). Seuls les champs envoyés sont modifiés. La forme `PUT /catways/{id}/reservations/{idReservation}` est aussi acceptée.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "allOf": [{ "type": "object", "required": ["idReservation"], "properties": { "idReservation": { "type": "string", "example": "6b131a7131c393a109f03dc4" } } }, { "$ref": "#/components/schemas/ReservationModification" }] } } } },
+        "responses": {
+          "200": { "description": "Réservation modifiée", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Reservation" } } } },
+          "400": { "$ref": "#/components/responses/Invalide" },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      }
+    },
+    "/catways/{id}/reservations/{idReservation}": {
+      "parameters": [{ "$ref": "#/components/parameters/CatwayId" }, { "$ref": "#/components/parameters/ReservationId" }],
+      "get": {
+        "tags": ["Réservations"],
+        "summary": "Détails d'une réservation",
+        "description": "Également accessible avec `/catway/{id}/...` (au singulier), comme écrit dans l'énoncé.",
+        "responses": {
+          "200": { "description": "La réservation", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Reservation" } } } },
+          "400": { "description": "Identifiant de réservation invalide", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      },
+      "put": {
+        "tags": ["Réservations"],
+        "summary": "Modifier une réservation",
+        "description": "Seuls les champs envoyés sont modifiés. Envoyer un autre `catwayNumber` déplace la réservation vers ce catway (mêmes règles de contrôle qu'à la création).",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReservationModification" } } } },
+        "responses": {
+          "200": { "description": "Réservation modifiée", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Reservation" } } } },
+          "400": { "$ref": "#/components/responses/Invalide" },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      },
+      "delete": {
+        "tags": ["Réservations"],
+        "summary": "Supprimer une réservation",
+        "description": "Également accessible avec `/catway/{id}/...` (au singulier), comme écrit dans l'énoncé.",
+        "responses": {
+          "200": { "description": "Réservation supprimée", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "400": { "description": "Identifiant de réservation invalide", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": ["Utilisateurs"],
+        "summary": "Lister les utilisateurs",
+        "description": "Le mot de passe n'est jamais renvoyé.",
+        "responses": {
+          "200": { "description": "Liste des utilisateurs", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/User" } } } } },
+          "401": { "$ref": "#/components/responses/NonConnecte" }
+        }
+      },
+      "post": {
+        "tags": ["Utilisateurs"],
+        "summary": "Créer un utilisateur",
+        "description": "Règles : nom d'au moins 3 caractères, email valide et unique, mot de passe d'au moins 8 caractères (enregistré chiffré).",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserCreation" } } } },
+        "responses": {
+          "201": { "description": "Utilisateur créé", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "400": { "$ref": "#/components/responses/Invalide" },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "409": { "description": "Cette adresse email est déjà utilisée", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } }
+        }
+      }
+    },
+    "/users/{email}": {
+      "parameters": [{ "name": "email", "in": "path", "required": true, "description": "Adresse email de l'utilisateur", "schema": { "type": "string", "format": "email", "example": "admin@port-russell.fr" } }],
+      "get": {
+        "tags": ["Utilisateurs"],
+        "summary": "Détails d'un utilisateur",
+        "responses": {
+          "200": { "description": "L'utilisateur", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      },
+      "put": {
+        "tags": ["Utilisateurs"],
+        "summary": "Modifier un utilisateur",
+        "description": "Seuls les champs envoyés sont modifiés. Un nouveau mot de passe est chiffré avant d'être enregistré.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserModification" } } } },
+        "responses": {
+          "200": { "description": "Utilisateur modifié", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "400": { "$ref": "#/components/responses/Invalide" },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" },
+          "409": { "description": "Cette adresse email est déjà utilisée", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Utilisateurs"],
+        "summary": "Supprimer un utilisateur",
+        "description": "Un utilisateur ne peut pas supprimer son propre compte.",
+        "responses": {
+          "200": { "description": "Utilisateur supprimé", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "400": { "description": "Impossible de supprimer son propre compte", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "401": { "$ref": "#/components/responses/NonConnecte" },
+          "404": { "$ref": "#/components/responses/Introuvable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": { "type": "apiKey", "in": "cookie", "name": "token", "description": "Cookie créé par POST /login" },
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "Jeton renvoyé par POST /login" }
+    },
+    "parameters": {
+      "CatwayId": { "name": "id", "in": "path", "required": true, "description": "Numéro du catway", "schema": { "type": "integer", "minimum": 1, "example": 4 } },
+      "ReservationId": { "name": "idReservation", "in": "path", "required": true, "description": "Identifiant MongoDB de la réservation", "schema": { "type": "string", "example": "6b131a7131c393a109f03dc4" } }
+    },
+    "responses": {
+      "NonConnecte": { "description": "Authentification requise", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" }, "example": { "message": "Authentification requise" } } } },
+      "Identifiants": { "description": "Email ou mot de passe incorrect", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" }, "example": { "message": "Email ou mot de passe incorrect" } } } },
+      "Introuvable": { "description": "Ressource introuvable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" }, "example": { "message": "Catway introuvable" } } } },
+      "Invalide": { "description": "Données invalides", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" }, "example": { "message": "La date de fin doit être après la date de début" } } } }
+    },
+    "schemas": {
+      "Message": { "type": "object", "properties": { "message": { "type": "string" } } },
+      "Login": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": { "email": { "type": "string", "format": "email", "example": "admin@port-russell.fr" }, "password": { "type": "string", "format": "password" } }
+      },
+      "Catway": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string", "example": "6b131aa131c393a109f03dd2" },
+          "catwayNumber": { "type": "integer", "example": 5 },
+          "catwayType": { "type": "string", "enum": ["long", "short"], "example": "long" },
+          "catwayState": { "type": "string", "example": "bon état" }
+        }
+      },
+      "CatwayCreation": {
+        "type": "object",
+        "required": ["catwayNumber", "catwayType", "catwayState"],
+        "properties": {
+          "catwayNumber": { "type": "integer", "minimum": 1, "description": "Unique", "example": 25 },
+          "catwayType": { "type": "string", "enum": ["long", "short"], "example": "long" },
+          "catwayState": { "type": "string", "example": "bon état" }
+        }
+      },
+      "Reservation": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string", "example": "6b131a7131c393a109f03dc4" },
+          "catwayNumber": { "type": "integer", "example": 4 },
+          "clientName": { "type": "string", "example": "Camille Durand" },
+          "boatName": { "type": "string", "example": "Albatros" },
+          "startDate": { "type": "string", "format": "date-time", "example": "2026-11-01T00:00:00.000Z" },
+          "endDate": { "type": "string", "format": "date-time", "example": "2027-03-31T00:00:00.000Z" }
+        }
+      },
+      "ReservationCreation": {
+        "type": "object",
+        "required": ["clientName", "boatName", "startDate", "endDate"],
+        "properties": {
+          "clientName": { "type": "string", "example": "Camille Durand" },
+          "boatName": { "type": "string", "example": "Albatros" },
+          "startDate": { "type": "string", "format": "date", "example": "2027-05-01" },
+          "endDate": { "type": "string", "format": "date", "example": "2027-05-15" }
+        }
+      },
+      "ReservationModification": {
+        "type": "object",
+        "properties": {
+          "catwayNumber": { "type": "integer", "description": "Nouveau catway (facultatif)", "example": 5 },
+          "clientName": { "type": "string", "example": "Camille Durand" },
+          "boatName": { "type": "string", "example": "Albatros II" },
+          "startDate": { "type": "string", "format": "date", "example": "2027-05-01" },
+          "endDate": { "type": "string", "format": "date", "example": "2027-05-20" }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "username": { "type": "string", "example": "admin" },
+          "email": { "type": "string", "format": "email", "example": "admin@port-russell.fr" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "UserCreation": {
+        "type": "object",
+        "required": ["username", "email", "password"],
+        "properties": {
+          "username": { "type": "string", "minLength": 3, "example": "marie" },
+          "email": { "type": "string", "format": "email", "description": "Unique", "example": "marie@port-russell.fr" },
+          "password": { "type": "string", "format": "password", "minLength": 8 }
+        }
+      },
+      "UserModification": {
+        "type": "object",
+        "properties": {
+          "username": { "type": "string", "minLength": 3, "example": "marie.dupont" },
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "format": "password", "minLength": 8 }
+        }
+      }
+    }
+  }
+}
