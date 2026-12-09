@@ -4,7 +4,6 @@ var bcrypt = require('bcryptjs');
 var jwt = require('jsonwebtoken');
 var User = require('../models/user');
 
-//Connexion
 router.post('/login', async function (req, res) {
   var email = (req.body.email || '').toLowerCase().trim();
   var password = req.body.password || '';
@@ -35,7 +34,6 @@ router.post('/login', async function (req, res) {
   res.json({ message: 'Connexion réussie', token: token });
 });
 
-//Deconnexion
 router.get('/logout', function (req, res) {
   res.clearCookie('token');
   res.redirect('/');

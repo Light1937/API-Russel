@@ -4,10 +4,8 @@ var Catway = require('../models/catway');
 var Reservation = require('../models/reservation');
 var auth = require('../middlewares/auth');
 
-//Routes privées
 router.use(auth);
 
-//Vérification du numéro de catway
 router.param('id', function (req, res, next, id) {
   var numero = Number(id);
   if (!Number.isInteger(numero)) {
@@ -17,13 +15,11 @@ router.param('id', function (req, res, next, id) {
   next();
 });
 
-//Liste des catways
 router.get('/', async function (req, res) {
   var catways = await Catway.find().sort({ catwayNumber: 1 });
   res.json(catways);
 });
 
-//Détails d'un catway
 router.get('/:id', async function (req, res) {
   var catway = await Catway.findOne({ catwayNumber: req.catwayNumber });
   if (!catway) {
@@ -32,7 +28,6 @@ router.get('/:id', async function (req, res) {
   res.json(catway);
 });
 
-//Création d'un catway
 router.post('/', async function (req, res) {
   try {
     var catway = await Catway.create({
@@ -49,7 +44,6 @@ router.post('/', async function (req, res) {
   }
 });
 
-//Modification de l'état (le numéro et le type ne sont pas modifiables)
 router.put('/:id', async function (req, res) {
   if (!req.body.catwayState) {
     return res.status(400).json({ message: "L'état du catway est obligatoire" });
@@ -65,7 +59,6 @@ router.put('/:id', async function (req, res) {
   res.json(catway);
 });
 
-//Suppression d'un catway et de ses réservations
 router.delete('/:id', async function (req, res) {
   var catway = await Catway.findOneAndDelete({ catwayNumber: req.catwayNumber });
   if (!catway) {
@@ -75,7 +68,6 @@ router.delete('/:id', async function (req, res) {
   res.json({ message: 'Catway ' + req.catwayNumber + ' supprimé' });
 });
 
-//Réservations : sous-ressource d'un catway
 router.use('/:id/reservations', require('./reservations'));
 
 module.exports = router;

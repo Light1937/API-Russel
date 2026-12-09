@@ -4,7 +4,6 @@ var mongoose = require('mongoose');
 var Catway = require('../models/catway');
 var Reservation = require('../models/reservation');
 
-//Règles de contrôle d'une réservation
 async function verifierReservation(data, idExclu) {
   var numero = Number(data.catwayNumber);
   var catway = await Catway.findOne({ catwayNumber: numero });
@@ -15,7 +14,6 @@ async function verifierReservation(data, idExclu) {
   if (isNaN(debut) || isNaN(fin)) return 'Dates invalides';
   if (fin <= debut) return 'La date de fin doit être après la date de début';
 
-  //Pas de chevauchement avec une autre réservation du même catway
   var recherche = { catwayNumber: numero, startDate: { $lt: fin }, endDate: { $gt: debut } };
   if (idExclu) recherche._id = { $ne: idExclu };
   var conflit = await Reservation.findOne(recherche);
@@ -24,7 +22,6 @@ async function verifierReservation(data, idExclu) {
   return null;
 }
 
-//Le catway de l'URL doit exister
 router.use(async function (req, res, next) {
   var existe = await Catway.exists({ catwayNumber: req.catwayNumber });
   if (!existe) {
@@ -33,13 +30,11 @@ router.use(async function (req, res, next) {
   next();
 });
 
-//Liste des réservations d'un catway
 router.get('/', async function (req, res) {
   var reservations = await Reservation.find({ catwayNumber: req.catwayNumber }).sort({ startDate: 1 });
   res.json(reservations);
 });
 
-//Détails d'une réservation
 router.get('/:idReservation', async function (req, res) {
   var id = req.params.idReservation;
   if (!mongoose.isValidObjectId(id)) {
@@ -52,7 +47,6 @@ router.get('/:idReservation', async function (req, res) {
   res.json(reservation);
 });
 
-//Création d'une réservation
 router.post('/', async function (req, res) {
   var data = {
     catwayNumber: req.catwayNumber,
@@ -73,8 +67,6 @@ router.post('/', async function (req, res) {
   }
 });
 
-//Modification d'une réservation
-//L'identifiant peut être dans l'URL (/:idReservation) ou dans le body (idReservation)
 router.put(['/', '/:idReservation'], async function (req, res) {
   var id = req.params.idReservation || req.body.idReservation;
   if (!mongoose.isValidObjectId(id)) {
@@ -105,7 +97,6 @@ router.put(['/', '/:idReservation'], async function (req, res) {
   }
 });
 
-//Suppression d'une réservation
 router.delete('/:idReservation', async function (req, res) {
   var id = req.params.idReservation;
   if (!mongoose.isValidObjectId(id)) {
