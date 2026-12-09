@@ -75,4 +75,7 @@ router.delete('/:id', async function (req, res) {
   res.json({ message: 'Catway ' + req.catwayNumber + ' supprimé' });
 });
 
+//Réservations : sous-ressource d'un catway
+router.use('/:id/reservations', require('./reservations'));
+
 module.exports = router;

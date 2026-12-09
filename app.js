@@ -30,7 +30,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', indexRouter);
 app.use('/', authRouter);
 app.use('/users', usersRouter);
-app.use('/catways', catwaysRouter);
+app.use(['/catways', '/catway'], catwaysRouter);
 
 app.use(function(req, res, next) {
   next(createError(404));
